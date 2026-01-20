@@ -12,18 +12,10 @@ function addToWatchList(event, button) {
     // Extract poster path from full URL
     let posterPath = '';
     if (posterSrc.includes('image.tmdb.org')) {
-        posterPath = posterSrc.split('/t/p/')[1].replace('w500', '');
-    }
-    
-    // Get token from localStorage
-    const token = localStorage.getItem('token');
-    
-    if (!token) {
-        showToast('ログインが必要です');
-        setTimeout(() => {
-            window.location.href = '/login';
-        }, 1500);
-        return;
+        const parts = posterSrc.split('/t/p/');
+        if (parts.length > 1) {
+            posterPath = parts[1].substring(4); // Remove 'w500' and keep the rest
+        }
     }
     
     // Show loading state
@@ -34,44 +26,51 @@ function addToWatchList(event, button) {
     fetch('/api/watchlist', {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token
+            'Content-Type': 'application/json'
         },
+        credentials: 'same-origin', // Include session cookie
         body: JSON.stringify({
             movieId: parseInt(movieId),
             title: movieTitle,
             posterPath: posterPath
         })
     })
-    .then(response => response.json().then(data => ({status: response.status, body: data})))
-    .then(result => {
-        if (result.status === 200) {
-            showToast('✓ リストに追加しました');
-            button.innerHTML = '<span>✓ 追加済み</span>';
-            button.style.background = 'linear-gradient(135deg, #28a745, #20c997)';
-            
-            // Re-enable after delay
-            setTimeout(() => {
-                button.disabled = false;
-            }, 2000);
-        } else if (result.status === 400 && result.body.error && result.body.error.includes('already')) {
+    .then(response => {
+        if (!response.ok) {
+            if (response.status === 401 || response.status === 403) {
+                showToast('ログインが必要です');
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 1500);
+                return Promise.reject('Unauthorized');
+            }
+            return response.json().then(data => Promise.reject(data));
+        }
+        return response.json();
+    })
+    .then(data => {
+        showToast('✓ リストに追加しました');
+        button.innerHTML = '<span>✓ 追加済み</span>';
+        button.style.background = 'linear-gradient(135deg, #28a745, #20c997)';
+        
+        // Re-enable after delay
+        setTimeout(() => {
+            button.disabled = false;
+        }, 2000);
+    })
+    .catch(error => {
+        if (error === 'Unauthorized') {
+            return;
+        }
+        console.error('Error:', error);
+        if (error.error && error.error.includes('already')) {
             showToast('すでにリストに追加されています');
             button.innerHTML = '<span>✓ 追加済み</span>';
             button.style.background = 'linear-gradient(135deg, #28a745, #20c997)';
-            button.disabled = false;
-        } else if (result.status === 401) {
-            showToast('ログインが必要です');
-            setTimeout(() => {
-                window.location.href = '/login';
-            }, 1500);
         } else {
-            throw new Error(result.body.error || 'Failed to add to watchlist');
+            showToast('エラーが発生しました');
+            button.innerHTML = originalText;
         }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showToast('エラーが発生しました');
-        button.innerHTML = originalText;
         button.disabled = false;
     });
 }

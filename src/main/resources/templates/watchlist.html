@@ -429,28 +429,35 @@
             if (!confirm('この映画をウォッチリストから削除しますか？')) {
                 return;
             }
-
-            const token = localStorage.getItem('token');
             
             fetch(`/api/watchlist/${watchListId}`, {
                 method: 'DELETE',
-                headers: {
-                    'Authorization': token ? 'Bearer ' + token : ''
-                }
+                credentials: 'same-origin' // Include session cookie
             })
             .then(response => {
-                if (response.ok) {
-                    showMessage('ウォッチリストから削除しました', 'success');
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1000);
-                } else {
-                    throw new Error('削除に失敗しました');
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        showMessage('認証に失敗しました', 'error');
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 1500);
+                        return Promise.reject('Unauthorized');
+                    }
+                    return Promise.reject('削除に失敗しました');
                 }
+                return response.json();
+            })
+            .then(() => {
+                showMessage('ウォッチリストから削除しました', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
             })
             .catch(error => {
-                console.error('Error:', error);
-                showMessage('エラーが発生しました', 'error');
+                if (error !== 'Unauthorized') {
+                    console.error('Error:', error);
+                    showMessage('エラーが発生しました', 'error');
+                }
             });
         }
 
