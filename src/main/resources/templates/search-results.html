@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVault - 検索結果</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="cinema-backdrop">
+    <div class="film-grain"></div>
+</div>
+
+<header class="main-header">
+    <div class="header-content">
+        <a href="/home" class="logo-link"><h1 class="logo">CINEVAULT</h1></a>
+        <nav class="nav-menu">
+            <a href="/watchlist" class="nav-link">マイリスト</a>
+            <span class="user-greeting" id="userGreeting" th:attr="data-username=${username}">Welcome</span>
+            <button id="logoutBtn" class="btn-logout">ログアウト</button>
+        </nav>
+    </div>
+</header>
+
+<main class="main-content">
+    <section class="breadcrumb-section">
+        <a href="/home" class="breadcrumb-link">← ホームに戻る</a>
+    </section>
+
+    <section class="hero-section">
+        <h2 class="hero-title" th:text="${mood != null} ? ${moodTitle} : '検索結果'">検索結果</h2>
+        <p class="hero-subtitle" th:text="${query != null} ? '「' + ${query} + '」の検索結果' : ${moodDescription}">
+            あなたの気分にぴったりの映画を集めました
+        </p>
+
+        <div class="search-container">
+            <form action="/search" method="get" class="search-form">
+                <input type="text" name="q" placeholder="別の映画を検索..." th:value="${query}" class="search-input">
+                <button type="submit" class="search-btn">
+                    <span class="btn-text">検索</span>
+                    <span class="btn-shimmer"></span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="movie-grid" th:if="${!movies.isEmpty()}">
+            <div class="movie-card" th:each="movie : ${movies}">
+                <a th:href="@{/movies/{id}(id=${movie.id})}" class="movie-link">
+                    <div class="poster-wrapper">
+                        <img th:src="${movie.posterUrl}" th:alt="${movie.title}" class="movie-poster">
+                        <div class="movie-overlay">
+                            <button class="btn-watchlist" th:attr="data-movie-id=${movie.id}" type="button">
+                                <span>+ リストに追加</span>
+                            </button>
+                        </div>
+                        <div class="movie-rating">
+                            <span>⭐</span>
+                            <span th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.5</span>
+                        </div>
+                    </div>
+                    <div class="movie-info">
+                        <h4 class="movie-title" th:text="${movie.title}">タイトル</h4>
+                        <p class="movie-date" th:text="${movie.releaseDate}">2024-01-01</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${movies.isEmpty()}" class="no-results">
+            <div class="no-results-icon">🎬</div>
+            <h3 class="no-results-title">映画が見つかりませんでした</h3>
+            <p class="no-results-text">別のキーワードで検索してみてください</p>
+            <a href="/home" class="btn-back">ホームに戻る</a>
+        </div>
+    </section>
+</main>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="film-reel">
+        <div class="reel-hole"></div>
+        <div class="reel-hole"></div>
+        <div class="reel-hole"></div>
+        <div class="reel-hole"></div>
+    </div>
+    <p class="loading-text">Loading...</p>
+</div>
+
+<div class="toast" id="toast">
+    <span id="toastMessage">リストに追加しました</span>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+<script th:src="@{/js/search.js}"></script>
+</body>
+</html>

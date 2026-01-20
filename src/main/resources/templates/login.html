@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVault - 映画推薦システム</title>
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="cinema-backdrop">
+        <div class="film-grain"></div>
+        <div class="spotlight spotlight-1"></div>
+        <div class="spotlight spotlight-2"></div>
+        <div class="spotlight spotlight-3"></div>
+    </div>
+
+    <div class="marquee-container">
+        <div class="neon-sign">
+            <span class="flicker">C</span>INE<span class="flicker-delay">V</span>AULT
+        </div>
+    </div>
+
+    <main class="auth-stage">
+        <div class="auth-card" id="authCard">
+            <div class="card-inner">
+                <!-- Login Form -->
+                <div class="auth-panel login-panel active" id="loginPanel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">ようこそ</h2>
+                        <p class="panel-subtitle">あなただけの映画体験へ</p>
+                    </div>
+                    
+                    <form class="auth-form" th:action="@{/auth/login}" method="post">
+                        <div class="form-group">
+                            <label for="username" class="form-label">ユーザー名</label>
+                            <div class="input-wrapper">
+                                <input 
+                                    type="text" 
+                                    id="username" 
+                                    name="username"
+                                    class="form-input" 
+                                    placeholder="username"
+                                    required
+                                    autocomplete="username"
+                                >
+                                <div class="input-accent"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password" class="form-label">パスワード</label>
+                            <div class="input-wrapper">
+                                <input 
+                                    type="password" 
+                                    id="password" 
+                                    name="password"
+                                    class="form-input" 
+                                    placeholder="••••••••"
+                                    required
+                                    autocomplete="current-password"
+                                >
+                                <div class="input-accent"></div>
+                            </div>
+                        </div>
+
+                        <div th:if="${error}" class="error-message show" th:text="${error}"></div>
+                        <div th:if="${message}" class="success-message show" th:text="${message}"></div>
+
+                        <button type="submit" class="btn-primary">
+                            <span class="btn-text">ログイン</span>
+                            <span class="btn-shimmer"></span>
+                        </button>
+                    </form>
+
+                    <div class="panel-footer">
+                        <button class="link-button" onclick="switchPanel('register')">
+                            アカウントをお持ちでない方はこちら
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Register Form -->
+                <div class="auth-panel register-panel" id="registerPanel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">新規登録</h2>
+                        <p class="panel-subtitle">映画の旅を始めよう</p>
+                    </div>
+                    
+                    <form class="auth-form" th:action="@{/auth/register}" method="post">
+                        <div class="form-group">
+                            <label for="registerUsername" class="form-label">ユーザー名</label>
+                            <div class="input-wrapper">
+                                <input 
+                                    type="text" 
+                                    id="registerUsername" 
+                                    name="username"
+                                    class="form-input" 
+                                    placeholder="3文字以上"
+                                    required
+                                    minlength="3"
+                                    maxlength="50"
+                                    autocomplete="username"
+                                >
+                                <div class="input-accent"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="registerPassword" class="form-label">パスワード</label>
+                            <div class="input-wrapper">
+                                <input 
+                                    type="password" 
+                                    id="registerPassword" 
+                                    name="password"
+                                    class="form-input" 
+                                    placeholder="6文字以上"
+                                    required
+                                    minlength="6"
+                                    autocomplete="new-password"
+                                >
+                                <div class="input-accent"></div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary">
+                            <span class="btn-text">登録する</span>
+                            <span class="btn-shimmer"></span>
+                        </button>
+                    </form>
+
+                    <div class="panel-footer">
+                        <button class="link-button" onclick="switchPanel('login')">
+                            すでにアカウントをお持ちの方はこちら
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ticket-stub">
+            <div class="stub-perforation"></div>
+            <div class="stub-content">
+                <div class="stub-label">ADMIT ONE</div>
+                <div class="stub-number">No. <span id="ticketNumber">001</span></div>
+            </div>
+        </div>
+    </main>
+
+    <script th:src="@{/js/login.js}"></script>
+</body>
+</html>
