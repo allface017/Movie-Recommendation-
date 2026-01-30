@@ -19,7 +19,7 @@ import java.util.Map;
 
 @Controller
 @RequiredArgsConstructor
-public class MovieController {
+    public class MovieController {
 
     private final MovieService movieService;
     
@@ -32,12 +32,18 @@ public class MovieController {
         MOOD_TITLES.put("scared", "怖い気分");
         MOOD_TITLES.put("excited", "興奮したい気分");
         MOOD_TITLES.put("relax", "癒されたい気分");
+        MOOD_TITLES.put("romantic", "恋したい気分");
+        MOOD_TITLES.put("adventure", "冒険したい気分");
+        MOOD_TITLES.put("think", "考えたい気分");
         
         MOOD_DESCRIPTIONS.put("cry", "感動のドラマ作品を集めました");
         MOOD_DESCRIPTIONS.put("laugh", "楽しいコメディ作品を集めました");
         MOOD_DESCRIPTIONS.put("scared", "スリリングなホラー作品を集めました");
         MOOD_DESCRIPTIONS.put("excited", "爽快なアクション作品を集めました");
         MOOD_DESCRIPTIONS.put("relax", "心温まるアニメ作品を集めました");
+        MOOD_DESCRIPTIONS.put("romantic", "ロマンチックな恋愛作品を集めました");
+        MOOD_DESCRIPTIONS.put("adventure", "ワクワクする冒険作品を集めました");
+        MOOD_DESCRIPTIONS.put("think", "知的好奇心をくすぐるSF作品を集めました");
     }
 
     @ModelAttribute
@@ -112,6 +118,9 @@ public class MovieController {
         moodToGenre.put("scared", 27);
         moodToGenre.put("excited", 28);
         moodToGenre.put("relax", 16);
+        moodToGenre.put("romantic", 10749);
+        moodToGenre.put("adventure", 12);
+        moodToGenre.put("think", 878);
         return moodToGenre.getOrDefault(mood, 18);
     }
 

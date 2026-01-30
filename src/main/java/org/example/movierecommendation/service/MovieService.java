@@ -28,6 +28,9 @@ public class MovieService {
         MOOD_TO_GENRE.put("scared", 27);   // Horror
         MOOD_TO_GENRE.put("excited", 28);  // Action
         MOOD_TO_GENRE.put("relax", 16);    // Animation
+        MOOD_TO_GENRE.put("romantic", 10749); // Romance
+        MOOD_TO_GENRE.put("adventure", 12);   // Adventure
+        MOOD_TO_GENRE.put("think", 878);      // Science Fiction
     }
 
     public List<MovieDto> getPopularMovies() {
