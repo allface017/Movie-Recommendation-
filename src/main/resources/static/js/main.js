@@ -32,6 +32,26 @@ function displayUsername() {
     }
 }
 
+// Genre Dropdown Toggle
+function initGenreDropdown() {
+    const dropdownBtn = document.getElementById('genreDropdownBtn');
+    const dropdownMenu = document.getElementById('genreDropdownMenu');
+    
+    if (dropdownBtn && dropdownMenu) {
+        dropdownBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdownMenu.classList.toggle('show');
+        });
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!dropdownBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+                dropdownMenu.classList.remove('show');
+            }
+        });
+    }
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     const logoutBtn = document.getElementById('logoutBtn');
@@ -40,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     displayUsername();
+    initGenreDropdown();
     
     // Add click handlers to mood cards
     const moodCards = document.querySelectorAll('.mood-card');

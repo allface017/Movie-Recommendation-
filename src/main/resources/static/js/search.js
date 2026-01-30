@@ -90,6 +90,154 @@ function showToast(message) {
     }
 }
 
+// Sort change handler for genre pages, search, and mood
+function initSortHandler() {
+    const sortSelect = document.getElementById('sortSelect');
+    
+    if (sortSelect) {
+        sortSelect.addEventListener('change', function() {
+            const selectedGenres = this.getAttribute('data-selected-genres');
+            const currentPage = this.getAttribute('data-current-page') || '1';
+            const sortBy = this.value;
+            const isMultiGenre = this.getAttribute('data-multi-genre') === 'true';
+            const isSearch = this.getAttribute('data-search') === 'true';
+            const query = this.getAttribute('data-query');
+            const isMoodSearch = this.getAttribute('data-mood-search') === 'true';
+            const mood = this.getAttribute('data-mood');
+            
+            if (isMoodSearch && mood) {
+                // Mood search with genre filter
+                if (selectedGenres && selectedGenres.length > 0) {
+                    const genreIds = selectedGenres.split(',');
+                    const genreParams = genreIds.map(id => `genreIds=${id}`).join('&');
+                    window.location.href = `/movies/mood/${mood}?${genreParams}&sortBy=${sortBy}&page=${currentPage}`;
+                } else {
+                    // Just mood, no additional genres
+                    window.location.href = `/movies/mood/${mood}?sortBy=${sortBy}&page=${currentPage}`;
+                }
+            } else if (isSearch && query) {
+                // Search with genre filter
+                if (selectedGenres && selectedGenres.length > 0) {
+                    const genreIds = selectedGenres.split(',');
+                    const genreParams = genreIds.map(id => `genreIds=${id}`).join('&');
+                    window.location.href = `/search?q=${encodeURIComponent(query)}&${genreParams}&sortBy=${sortBy}&page=${currentPage}`;
+                } else {
+                    // Search without genre filter (no sorting)
+                    window.location.href = `/search?q=${encodeURIComponent(query)}&page=${currentPage}`;
+                }
+            } else if (isMultiGenre || selectedGenres.includes(',')) {
+                // Multiple genres
+                const genreIds = selectedGenres.split(',');
+                const params = genreIds.map(id => `ids=${id}`).join('&');
+                window.location.href = `/movies/genres?${params}&sortBy=${sortBy}&page=${currentPage}`;
+            } else {
+                // Single genre
+                window.location.href = `/movies/genre/${selectedGenres}?sortBy=${sortBy}&page=${currentPage}`;
+            }
+        });
+    }
+}
+
+// Genre tag remove handler
+function initGenreTagHandlers() {
+    const removeButtons = document.querySelectorAll('.genre-tag-remove');
+    
+    removeButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const genreIdToRemove = parseInt(this.getAttribute('data-genre-id'));
+            const selectedGenres = this.getAttribute('data-selected-genres').split(',').map(id => parseInt(id));
+            const isSearch = this.getAttribute('data-search') === 'true';
+            const query = this.getAttribute('data-query');
+            const isMoodSearch = this.getAttribute('data-mood-search') === 'true';
+            const mood = this.getAttribute('data-mood');
+            
+            const updatedGenres = selectedGenres.filter(id => id !== genreIdToRemove);
+            
+            if (isMoodSearch && mood) {
+                // Mood search with genre filter
+                if (updatedGenres.length <= 1) {
+                    // Only base mood genre left or no genres
+                    window.location.href = `/movies/mood/${mood}`;
+                } else {
+                    // Multiple genres remaining
+                    const genreParams = updatedGenres.map(id => `genreIds=${id}`).join('&');
+                    window.location.href = `/movies/mood/${mood}?${genreParams}`;
+                }
+            } else if (isSearch && query) {
+                // Search with genre filter
+                if (updatedGenres.length === 0) {
+                    // No genres, just search
+                    window.location.href = `/search?q=${encodeURIComponent(query)}`;
+                } else {
+                    // Search with remaining genres
+                    const genreParams = updatedGenres.map(id => `genreIds=${id}`).join('&');
+                    window.location.href = `/search?q=${encodeURIComponent(query)}&${genreParams}`;
+                }
+            } else {
+                // Normal genre browsing
+                if (updatedGenres.length === 0) {
+                    // No genres left, redirect to home
+                    window.location.href = '/home';
+                } else if (updatedGenres.length === 1) {
+                    // Single genre left, use single genre URL
+                    window.location.href = `/movies/genre/${updatedGenres[0]}`;
+                } else {
+                    // Multiple genres, use multi-genre URL
+                    const params = updatedGenres.map(id => `ids=${id}`).join('&');
+                    window.location.href = `/movies/genres?${params}`;
+                }
+            }
+        });
+    });
+}
+
+// Add genre handler
+function initAddGenreHandler() {
+    const addGenreBtn = document.getElementById('addGenreBtn');
+    const genreSelector = document.getElementById('genreSelector');
+    
+    if (addGenreBtn && genreSelector) {
+        addGenreBtn.addEventListener('click', function() {
+            if (genreSelector.style.display === 'none') {
+                genreSelector.style.display = 'block';
+            } else {
+                genreSelector.style.display = 'none';
+            }
+        });
+        
+        const genreOptions = document.querySelectorAll('.genre-option');
+        genreOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                const newGenreId = this.getAttribute('data-genre-id');
+                const sortSelect = document.getElementById('sortSelect');
+                const isSearch = sortSelect && sortSelect.getAttribute('data-search') === 'true';
+                const query = sortSelect ? sortSelect.getAttribute('data-query') : null;
+                const isMoodSearch = sortSelect && sortSelect.getAttribute('data-mood-search') === 'true';
+                const mood = sortSelect ? sortSelect.getAttribute('data-mood') : null;
+                const selectedGenres = sortSelect ? 
+                    sortSelect.getAttribute('data-selected-genres').split(',').filter(id => id.length > 0) : [];
+                
+                selectedGenres.push(newGenreId);
+                
+                if (isMoodSearch && mood) {
+                    // Mood search with genre filter
+                    const genreParams = selectedGenres.map(id => `genreIds=${id}`).join('&');
+                    window.location.href = `/movies/mood/${mood}?${genreParams}`;
+                } else if (isSearch && query) {
+                    // Search with genre filter
+                    const genreParams = selectedGenres.map(id => `genreIds=${id}`).join('&');
+                    window.location.href = `/search?q=${encodeURIComponent(query)}&${genreParams}`;
+                } else {
+                    // Normal genre browsing
+                    const params = selectedGenres.map(id => `ids=${id}`).join('&');
+                    window.location.href = `/movies/genres?${params}`;
+                }
+            });
+        });
+    }
+}
+
 // Initialize movie card animations
 document.addEventListener('DOMContentLoaded', () => {
     const movieCards = document.querySelectorAll('.movie-card');
@@ -119,4 +267,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 400);
         });
     });
+    
+    // Initialize handlers
+    initSortHandler();
+    initGenreTagHandlers();
+    initAddGenreHandler();
 });

@@ -33,7 +33,7 @@ if (!document.getElementById('panel-animations')) {
     document.head.appendChild(style);
 }
 
-// Ticket Number Generator
+// Ticket Number Generator  
 function generateTicketNumber() {
     const ticketNumber = document.getElementById('ticketNumber');
     if (ticketNumber) {
