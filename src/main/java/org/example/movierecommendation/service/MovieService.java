@@ -2,6 +2,8 @@ package org.example.movierecommendation.service;
 
 import lombok.RequiredArgsConstructor;
 import org.example.movierecommendation.config.TmdbConfig;
+import org.example.movierecommendation.dto.GenreDto;
+import org.example.movierecommendation.dto.GenreResponse;
 import org.example.movierecommendation.dto.MovieDto;
 import org.example.movierecommendation.dto.MovieResponse;
 import org.springframework.stereotype.Service;
@@ -29,23 +31,39 @@ public class MovieService {
     }
 
     public List<MovieDto> getPopularMovies() {
+        return getPopularMovies(1);
+    }
+
+    public MovieResponse getPopularMoviesWithPagination(int page) {
         return tmdbWebClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/popular")
                         .queryParam("language", tmdbConfig.getLanguage())
-                        .queryParam("page", 1)
+                        .queryParam("page", page)
                         .build())
                 .retrieve()
                 .bodyToMono(MovieResponse.class)
-                .map(MovieResponse::getResults)
                 .block();
     }
     
+    public List<MovieDto> getPopularMovies(int page) {
+        MovieResponse response = getPopularMoviesWithPagination(page);
+        return response != null ? response.getResults() : List.of();
+    }
+    
     public List<MovieDto> getMoviesByMood(String mood) {
+        return getMoviesByMood(mood, 1);
+    }
+
+    public MovieResponse getMoviesByMoodWithPagination(String mood, int page) {
+        return getMoviesByMoodWithPagination(mood, "popularity.desc", page);
+    }
+    
+    public MovieResponse getMoviesByMoodWithPagination(String mood, String sortBy, int page) {
         Integer genreId = MOOD_TO_GENRE.get(mood);
         
         if (genreId == null) {
-            return getPopularMovies();
+            return getPopularMoviesWithPagination(page);
         }
         
         return tmdbWebClient.get()
@@ -53,27 +71,39 @@ public class MovieService {
                         .path("/discover/movie")
                         .queryParam("language", tmdbConfig.getLanguage())
                         .queryParam("with_genres", genreId)
-                        .queryParam("sort_by", "popularity.desc")
-                        .queryParam("page", 1)
+                        .queryParam("sort_by", sortBy)
+                        .queryParam("page", page)
                         .build())
                 .retrieve()
                 .bodyToMono(MovieResponse.class)
-                .map(MovieResponse::getResults)
                 .block();
+    }
+    
+    public List<MovieDto> getMoviesByMood(String mood, int page) {
+        MovieResponse response = getMoviesByMoodWithPagination(mood, page);
+        return response != null ? response.getResults() : List.of();
     }
 
     public List<MovieDto> searchMovies(String query) {
+        return searchMovies(query, 1);
+    }
+
+    public MovieResponse searchMoviesWithPagination(String query, int page) {
         return tmdbWebClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/search/movie")
                         .queryParam("language", tmdbConfig.getLanguage())
                         .queryParam("query", query)
-                        .queryParam("page", 1)
+                        .queryParam("page", page)
                         .build())
                 .retrieve()
                 .bodyToMono(MovieResponse.class)
-                .map(MovieResponse::getResults)
                 .block();
+    }
+    
+    public List<MovieDto> searchMovies(String query, int page) {
+        MovieResponse response = searchMoviesWithPagination(query, page);
+        return response != null ? response.getResults() : List.of();
     }
 
     public List<MovieDto> getRecommendations(Long movieId) {
@@ -96,6 +126,84 @@ public class MovieService {
                         .build(movieId))
                 .retrieve()
                 .bodyToMono(MovieDto.class)
+                .block();
+    }
+
+    public List<GenreDto> getGenres() {
+        return tmdbWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/genre/movie/list")
+                        .queryParam("language", tmdbConfig.getLanguage())
+                        .build())
+                .retrieve()
+                .bodyToMono(GenreResponse.class)
+                .map(GenreResponse::getGenres)
+                .block();
+    }
+
+    public List<MovieDto> getMoviesByGenre(Integer genreId) {
+        return getMoviesByGenre(genreId, "popularity.desc", 1);
+    }
+
+    public MovieResponse getMoviesByGenreWithPagination(Integer genreId, String sortBy, int page) {
+        return tmdbWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/discover/movie")
+                        .queryParam("language", tmdbConfig.getLanguage())
+                        .queryParam("with_genres", genreId)
+                        .queryParam("sort_by", sortBy)
+                        .queryParam("page", page)
+                        .build())
+                .retrieve()
+                .bodyToMono(MovieResponse.class)
+                .block();
+    }
+    
+    public List<MovieDto> getMoviesByGenre(Integer genreId, String sortBy, int page) {
+        MovieResponse response = getMoviesByGenreWithPagination(genreId, sortBy, page);
+        return response != null ? response.getResults() : List.of();
+    }
+
+    public MovieResponse getMoviesByMultipleGenresWithPagination(List<Integer> genreIds, String sortBy, int page) {
+        String genresParam = genreIds.stream()
+                .map(String::valueOf)
+                .reduce((a, b) -> a + "," + b)
+                .orElse("");
+        
+        return tmdbWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/discover/movie")
+                        .queryParam("language", tmdbConfig.getLanguage())
+                        .queryParam("with_genres", genresParam)
+                        .queryParam("sort_by", sortBy)
+                        .queryParam("page", page)
+                        .build())
+                .retrieve()
+                .bodyToMono(MovieResponse.class)
+                .block();
+    }
+    
+    public List<MovieDto> getMoviesByMultipleGenres(List<Integer> genreIds, String sortBy, int page) {
+        MovieResponse response = getMoviesByMultipleGenresWithPagination(genreIds, sortBy, page);
+        return response != null ? response.getResults() : List.of();
+    }
+
+    public MovieResponse searchMoviesWithGenresAndPagination(String query, List<Integer> genreIds, String sortBy, int page) {
+        String genresParam = genreIds.stream()
+                .map(String::valueOf)
+                .reduce((a, b) -> a + "," + b)
+                .orElse("");
+        
+        return tmdbWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/discover/movie")
+                        .queryParam("language", tmdbConfig.getLanguage())
+                        .queryParam("with_genres", genresParam)
+                        .queryParam("sort_by", sortBy)
+                        .queryParam("page", page)
+                        .build())
+                .retrieve()
+                .bodyToMono(MovieResponse.class)
                 .block();
     }
 }
