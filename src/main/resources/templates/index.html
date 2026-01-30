@@ -19,6 +19,17 @@
         <a href="/home" class="logo-link"><h1 class="logo">CINEVAULT</h1></a>
         <nav class="nav-menu">
             <a href="/watchlist" class="nav-link">マイリスト</a>
+            <div class="nav-dropdown">
+                <button class="nav-link dropdown-toggle" id="genreDropdownBtn">ジャンル ▼</button>
+                <div class="dropdown-menu" id="genreDropdownMenu">
+                    <a th:each="genre : ${genres}" 
+                       th:href="@{/movies/genre/{id}(id=${genre.id})}" 
+                       th:text="${genre.name}"
+                       class="dropdown-item">
+                    </a>
+                </div>
+            </div>
+            <a href="/search" class="nav-link">検索</a>
             <span class="user-greeting" id="userGreeting" th:attr="data-username=${username}">Welcome</span>
             <button id="logoutBtn" class="btn-logout">ログアウト</button>
         </nav>

@@ -19,7 +19,17 @@
         <a href="/home" class="logo-link"><h1 class="logo">CINEVAULT</h1></a>
         <nav class="nav-menu">
             <a href="/watchlist" class="nav-link">マイリスト</a>
-            <span class="user-greeting" id="userGreeting" th:attr="data-username=${username}">Welcome</span>
+            <div class="nav-dropdown">
+                <button class="nav-link dropdown-toggle" id="genreDropdownBtn">ジャンル ▼</button>
+                <div class="dropdown-menu" id="genreDropdownMenu">
+                    <a th:each="genre : ${genres}" 
+                       th:href="@{/movies/genre/{id}(id=${genre.id})}" 
+                       th:text="${genre.name}"
+                       class="dropdown-item">
+                    </a>
+                </div>
+            </div>
+            <span class="user-greeting" id="userGreeting" th:attr="data-username=${username}"></span>
             <button id="logoutBtn" class="btn-logout">ログアウト</button>
         </nav>
     </div>
@@ -45,6 +55,62 @@
                 </button>
             </form>
         </div>
+
+        <!-- Genre Filter Tags -->
+        <div th:if="${selectedGenres != null && !selectedGenres.isEmpty()}" class="genre-filter-section">
+            <h3 class="filter-title">選択中のジャンル:</h3>
+            <div class="genre-tags">
+                <div th:each="genreId, iterStat : ${selectedGenres}" class="genre-tag">
+                    <span class="genre-tag-name" 
+                          th:text="${selectedGenreNames != null && iterStat.index < selectedGenreNames.size() ? selectedGenreNames[iterStat.index] : 'ジャンル'}">
+                        ジャンル
+                    </span>
+                    <button class="genre-tag-remove" 
+                            th:data-genre-id="${genreId}"
+                            th:data-selected-genres="${#strings.listJoin(selectedGenres, ',')}"
+                            th:data-search="${searchWithGenre != null ? searchWithGenre : false}"
+                            th:data-query="${query}"
+                            th:data-mood="${mood}"
+                            th:data-mood-search="${moodSearch != null ? moodSearch : false}">
+                        ×
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Genre Section (for multi-genre search) -->
+        <div th:if="${selectedGenres != null}" class="add-genre-section">
+            <button id="addGenreBtn" class="btn-add-genre">+ ジャンルを追加</button>
+            <div id="genreSelector" class="genre-selector" style="display: none;">
+                <div class="genre-selector-grid">
+                    <button th:each="genre : ${genres}" 
+                            th:if="${!selectedGenres.contains(genre.id)}"
+                            class="genre-option"
+                            th:data-genre-id="${genre.id}"
+                            th:text="${genre.name}">
+                        ジャンル
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sort Options for Genre Pages, Search, and Mood -->
+        <div th:if="${selectedGenres != null}" class="sort-container">
+            <label for="sortSelect" class="sort-label">並び替え:</label>
+            <select id="sortSelect" class="sort-select" 
+                    th:data-selected-genres="${#strings.listJoin(selectedGenres, ',')}" 
+                    th:data-current-page="${currentPage}"
+                    th:data-multi-genre="${multiGenre}"
+                    th:data-search="${searchWithGenre != null ? searchWithGenre : false}"
+                    th:data-query="${query}"
+                    th:data-mood="${mood}"
+                    th:data-mood-search="${moodSearch != null ? moodSearch : false}">
+                <option value="popularity.desc" th:selected="${sortBy == null || sortBy == 'popularity.desc'}">人気順</option>
+                <option value="vote_average.desc" th:selected="${sortBy == 'vote_average.desc'}">評価順</option>
+                <option value="release_date.desc" th:selected="${sortBy == 'release_date.desc'}">新着順</option>
+                <option value="title.asc" th:selected="${sortBy == 'title.asc'}">タイトル順</option>
+            </select>
+        </div>
     </section>
 
     <section class="content-section">
@@ -69,6 +135,200 @@
                     </div>
                 </a>
             </div>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${totalPages != null && totalPages > 1}" class="pagination">
+            <!-- Previous Button - Multi Genre -->
+            <a th:if="${currentPage > 1 && multiGenre != null}" 
+               th:href="@{/movies/genres(ids=${selectedGenres}, sortBy=${sortBy}, page=${currentPage - 1})}"
+               class="pagination-btn">
+                ← 前へ
+            </a>
+            <!-- Previous Button - Single Genre -->
+            <a th:if="${currentPage > 1 && genreId != null && multiGenre == null}" 
+               th:href="@{/movies/genre/{id}(id=${genreId}, sortBy=${sortBy}, page=${currentPage - 1})}"
+               class="pagination-btn">
+                ← 前へ
+            </a>
+            <!-- Previous Button - Search with Genre -->
+            <a th:if="${currentPage > 1 && query != null && searchWithGenre && !selectedGenres.isEmpty()}" 
+               th:href="@{/search(q=${query}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${currentPage - 1})}"
+               class="pagination-btn">
+                ← 前へ
+            </a>
+            <!-- Previous Button - Search without Genre -->
+            <a th:if="${currentPage > 1 && query != null && (!searchWithGenre || selectedGenres.isEmpty()) && genreId == null && multiGenre == null}" 
+               th:href="@{/search(q=${query}, page=${currentPage - 1})}"
+               class="pagination-btn">
+                ← 前へ
+            </a>
+            <!-- Previous Button - Mood with Genre -->
+            <a th:if="${currentPage > 1 && mood != null && moodSearch && !selectedGenres.isEmpty()}" 
+               th:href="@{/movies/mood/{mood}(mood=${mood}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${currentPage - 1})}"
+               class="pagination-btn">
+                ← 前へ
+            </a>
+            <!-- Previous Button - Mood without Genre -->
+            <a th:if="${currentPage > 1 && mood != null && (!moodSearch || selectedGenres.isEmpty()) && query == null && genreId == null && multiGenre == null && searchWithGenre == null}" 
+               th:href="@{/movies/mood/{mood}(mood=${mood}, page=${currentPage - 1})}"
+               class="pagination-btn">
+                ← 前へ
+            </a>
+
+            <!-- Page Numbers -->
+            <div class="pagination-numbers">
+                <!-- First Page Link -->
+                <span th:if="${currentPage > 3}">
+                    <!-- Multi Genre -->
+                    <a th:if="${multiGenre != null}"
+                       th:href="@{/movies/genres(ids=${selectedGenres}, sortBy=${sortBy}, page=1)}"
+                       class="pagination-number">1</a>
+                    <!-- Single Genre -->
+                    <a th:if="${genreId != null && multiGenre == null}"
+                       th:href="@{/movies/genre/{id}(id=${genreId}, sortBy=${sortBy}, page=1)}"
+                       class="pagination-number">1</a>
+                    <!-- Search with Genre -->
+                    <a th:if="${query != null && searchWithGenre && !selectedGenres.isEmpty()}"
+                       th:href="@{/search(q=${query}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=1)}"
+                       class="pagination-number">1</a>
+                    <!-- Search without Genre -->
+                    <a th:if="${query != null && (!searchWithGenre || selectedGenres.isEmpty()) && genreId == null && multiGenre == null}"
+                       th:href="@{/search(q=${query}, page=1)}"
+                       class="pagination-number">1</a>
+                    <!-- Mood with Genre -->
+                    <a th:if="${mood != null && moodSearch && !selectedGenres.isEmpty()}"
+                       th:href="@{/movies/mood/{mood}(mood=${mood}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=1)}"
+                       class="pagination-number">1</a>
+                    <!-- Mood without Genre -->
+                    <a th:if="${mood != null && (!moodSearch || selectedGenres.isEmpty()) && query == null && genreId == null && multiGenre == null && searchWithGenre == null}"
+                       th:href="@{/movies/mood/{mood}(mood=${mood}, page=1)}"
+                       class="pagination-number">1</a>
+                    <span class="pagination-dots">...</span>
+                </span>
+
+                <!-- Page Number Range -->
+                <span th:each="i : ${#numbers.sequence(
+                    currentPage - 2 > 0 ? currentPage - 2 : 1,
+                    currentPage + 2 < totalPages ? currentPage + 2 : totalPages
+                )}">
+                    <!-- Multi Genre -->
+                    <a th:if="${multiGenre != null}"
+                       th:href="@{/movies/genres(ids=${selectedGenres}, sortBy=${sortBy}, page=${i})}"
+                       th:text="${i}"
+                       th:class="${i == currentPage} ? 'pagination-number active' : 'pagination-number'">
+                    </a>
+                    <!-- Single Genre -->
+                    <a th:if="${genreId != null && multiGenre == null}"
+                       th:href="@{/movies/genre/{id}(id=${genreId}, sortBy=${sortBy}, page=${i})}"
+                       th:text="${i}"
+                       th:class="${i == currentPage} ? 'pagination-number active' : 'pagination-number'">
+                    </a>
+                    <!-- Search with Genre -->
+                    <a th:if="${query != null && searchWithGenre && !selectedGenres.isEmpty()}"
+                       th:href="@{/search(q=${query}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${i})}"
+                       th:text="${i}"
+                       th:class="${i == currentPage} ? 'pagination-number active' : 'pagination-number'">
+                    </a>
+                    <!-- Search without Genre -->
+                    <a th:if="${query != null && (!searchWithGenre || selectedGenres.isEmpty()) && genreId == null && multiGenre == null}"
+                       th:href="@{/search(q=${query}, page=${i})}"
+                       th:text="${i}"
+                       th:class="${i == currentPage} ? 'pagination-number active' : 'pagination-number'">
+                    </a>
+                    <!-- Mood with Genre -->
+                    <a th:if="${mood != null && moodSearch && !selectedGenres.isEmpty()}"
+                       th:href="@{/movies/mood/{mood}(mood=${mood}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${i})}"
+                       th:text="${i}"
+                       th:class="${i == currentPage} ? 'pagination-number active' : 'pagination-number'">
+                    </a>
+                    <!-- Mood without Genre -->
+                    <a th:if="${mood != null && (!moodSearch || selectedGenres.isEmpty()) && query == null && genreId == null && multiGenre == null && searchWithGenre == null}"
+                       th:href="@{/movies/mood/{mood}(mood=${mood}, page=${i})}"
+                       th:text="${i}"
+                       th:class="${i == currentPage} ? 'pagination-number active' : 'pagination-number'">
+                    </a>
+                </span>
+
+                <!-- Last Page Link -->
+                <span th:if="${currentPage < totalPages - 2}">
+                    <span class="pagination-dots">...</span>
+                    <!-- Multi Genre -->
+                    <a th:if="${multiGenre != null}"
+                       th:href="@{/movies/genres(ids=${selectedGenres}, sortBy=${sortBy}, page=${totalPages})}"
+                       th:text="${totalPages}"
+                       class="pagination-number">
+                    </a>
+                    <!-- Single Genre -->
+                    <a th:if="${genreId != null && multiGenre == null}"
+                       th:href="@{/movies/genre/{id}(id=${genreId}, sortBy=${sortBy}, page=${totalPages})}"
+                       th:text="${totalPages}"
+                       class="pagination-number">
+                    </a>
+                    <!-- Search with Genre -->
+                    <a th:if="${query != null && searchWithGenre && !selectedGenres.isEmpty()}"
+                       th:href="@{/search(q=${query}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${totalPages})}"
+                       th:text="${totalPages}"
+                       class="pagination-number">
+                    </a>
+                    <!-- Search without Genre -->
+                    <a th:if="${query != null && (!searchWithGenre || selectedGenres.isEmpty()) && genreId == null && multiGenre == null}"
+                       th:href="@{/search(q=${query}, page=${totalPages})}"
+                       th:text="${totalPages}"
+                       class="pagination-number">
+                    </a>
+                    <!-- Mood with Genre -->
+                    <a th:if="${mood != null && moodSearch && !selectedGenres.isEmpty()}"
+                       th:href="@{/movies/mood/{mood}(mood=${mood}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${totalPages})}"
+                       th:text="${totalPages}"
+                       class="pagination-number">
+                    </a>
+                    <!-- Mood without Genre -->
+                    <a th:if="${mood != null && (!moodSearch || selectedGenres.isEmpty()) && query == null && genreId == null && multiGenre == null && searchWithGenre == null}"
+                       th:href="@{/movies/mood/{mood}(mood=${mood}, page=${totalPages})}"
+                       th:text="${totalPages}"
+                       class="pagination-number">
+                    </a>
+                </span>
+            </div>
+
+            <!-- Next Button - Multi Genre -->
+            <a th:if="${currentPage < totalPages && multiGenre != null}" 
+               th:href="@{/movies/genres(ids=${selectedGenres}, sortBy=${sortBy}, page=${currentPage + 1})}"
+               class="pagination-btn">
+                次へ →
+            </a>
+            <!-- Next Button - Single Genre -->
+            <a th:if="${currentPage < totalPages && genreId != null && multiGenre == null}" 
+               th:href="@{/movies/genre/{id}(id=${genreId}, sortBy=${sortBy}, page=${currentPage + 1})}"
+               class="pagination-btn">
+                次へ →
+            </a>
+            <!-- Next Button - Search with Genre -->
+            <a th:if="${currentPage < totalPages && query != null && searchWithGenre && !selectedGenres.isEmpty()}" 
+               th:href="@{/search(q=${query}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${currentPage + 1})}"
+               class="pagination-btn">
+                次へ →
+            </a>
+            <!-- Next Button - Search without Genre -->
+            <a th:if="${currentPage < totalPages && query != null && (!searchWithGenre || selectedGenres.isEmpty()) && genreId == null && multiGenre == null}" 
+               th:href="@{/search(q=${query}, page=${currentPage + 1})}"
+               class="pagination-btn">
+                次へ →
+            </a>
+            <!-- Next Button - Mood with Genre -->
+            <a th:if="${currentPage < totalPages && mood != null && moodSearch && !selectedGenres.isEmpty()}" 
+               th:href="@{/movies/mood/{mood}(mood=${mood}, genreIds=${selectedGenres}, sortBy=${sortBy}, page=${currentPage + 1})}"
+               class="pagination-btn">
+                次へ →
+            </a>
+            <!-- Next Button - Mood without Genre -->
+            <a th:if="${currentPage < totalPages && mood != null && (!moodSearch || selectedGenres.isEmpty()) && query == null && genreId == null && multiGenre == null && searchWithGenre == null}" 
+               th:href="@{/movies/mood/{mood}(mood=${mood}, page=${currentPage + 1})}"
+               class="pagination-btn">
+                次へ →
+            </a>
+        </div>
         </div>
 
         <div th:if="${movies.isEmpty()}" class="no-results">
