@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVault - 今日の気分は？</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Staatliches&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="cinema-backdrop">
+    <div class="film-grain"></div>
+</div>
+
+<header class="main-header">
+    <div class="header-content">
+        <a href="/home" class="logo-link"><h1 class="logo">CINEVAULT</h1></a>
+        <nav class="nav-menu">
+            <a href="/watchlist" class="nav-link">マイリスト</a>
+            <div class="nav-dropdown">
+                <button class="nav-link dropdown-toggle" id="genreDropdownBtn">ジャンル ▼</button>
+                <div class="dropdown-menu" id="genreDropdownMenu">
+                    <a th:each="genre : ${genres}" 
+                       th:href="@{/movies/genre/{id}(id=${genre.id})}" 
+                       th:text="${genre.name}"
+                       class="dropdown-item">
+                    </a>
+                </div>
+            </div>
+            <a href="/search" class="nav-link">検索</a>
+            <span class="user-greeting" id="userGreeting" th:attr="data-username=${username}">Welcome</span>
+            <button id="logoutBtn" class="btn-logout">ログアウト</button>
+        </nav>
+    </div>
+</header>
+
+<main class="main-content">
+    <section class="hero-section">
+        <h2 class="hero-title">今日はどんな気分？</h2>
+        <p class="hero-subtitle">あなたの気分にぴったりの映画を見つけよう</p>
+    </section>
+
+    <section class="mood-section">
+        <div class="mood-grid">
+            <!-- 泣きたい - Drama -->
+            <button class="mood-card" data-mood="cry" type="button">
+                <div class="mood-icon">😢</div>
+                <h3 class="mood-title">泣きたい</h3>
+                <p class="mood-description">感動のドラマ作品</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- 笑いたい - Comedy -->
+            <button class="mood-card" data-mood="laugh" type="button">
+                <div class="mood-icon">😂</div>
+                <h3 class="mood-title">笑いたい</h3>
+                <p class="mood-description">楽しいコメディ作品</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- 怖い - Horror -->
+            <button class="mood-card" data-mood="scared" type="button">
+                <div class="mood-icon">😱</div>
+                <h3 class="mood-title">怖い</h3>
+                <p class="mood-description">スリリングなホラー</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- 興奮 - Action -->
+            <button class="mood-card" data-mood="excited" type="button">
+                <div class="mood-icon">🔥</div>
+                <h3 class="mood-title">興奮</h3>
+                <p class="mood-description">爽快なアクション</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- 癒やし - Animation -->
+            <button class="mood-card" data-mood="relax" type="button">
+                <div class="mood-icon">🌸</div>
+                <h3 class="mood-title">癒やし</h3>
+                <p class="mood-description">心温まるアニメ</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- 恋愛 - Romance -->
+            <button class="mood-card" data-mood="romantic" type="button">
+                <div class="mood-icon">💕</div>
+                <h3 class="mood-title">恋愛</h3>
+                <p class="mood-description">ロマンチックな恋愛</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- 冒険 - Adventure -->
+            <button class="mood-card" data-mood="adventure" type="button">
+                <div class="mood-icon">🗺️</div>
+                <h3 class="mood-title">冒険</h3>
+                <p class="mood-description">ワクワクする冒険</p>
+                <div class="mood-glow"></div>
+            </button>
+
+            <!-- SF・知的 - Science Fiction -->
+            <button class="mood-card" data-mood="think" type="button">
+                <div class="mood-icon">🤔</div>
+                <h3 class="mood-title">知的</h3>
+                <p class="mood-description">SF・ミステリー</p>
+                <div class="mood-glow"></div>
+            </button>
+        </div>
+    </section>
+
+    <section class="search-section">
+        <div class="section-header">
+            <h3 class="section-title">タイトルで検索</h3>
+        </div>
+        <div class="search-container">
+            <form action="/search" method="get" class="search-form">
+                <input type="text" name="q" placeholder="映画タイトルを入力..." class="search-input" required>
+                <button type="submit" class="search-btn">
+                    <span class="btn-text">検索</span>
+                    <span class="btn-shimmer"></span>
+                </button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="film-reel">
+        <div class="reel-hole"></div>
+        <div class="reel-hole"></div>
+        <div class="reel-hole"></div>
+        <div class="reel-hole"></div>
+    </div>
+    <p class="loading-text">Loading...</p>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

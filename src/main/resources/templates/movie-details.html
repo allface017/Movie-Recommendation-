@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${movie.title} + ' - CineVault'">Movie Details</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-dark: #0a0e27;
+            --secondary-dark: #1a1f3a;
+            --accent-gold: #f4c430;
+            --accent-red: #e63946;
+            --text-light: #e8e8e8;
+            --text-muted: #a0a0a0;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--primary-dark);
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* Hero Section with Backdrop */
+        .hero-backdrop {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            min-height: 400px;
+            overflow: hidden;
+        }
+
+        .hero-backdrop::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, 
+                rgba(10, 14, 39, 0.3) 0%, 
+                rgba(10, 14, 39, 0.7) 60%,
+                var(--primary-dark) 100%);
+            z-index: 1;
+        }
+
+        .hero-backdrop img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.7);
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-gold);
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+
+        .nav-back {
+            padding: 0.5rem 1.5rem;
+            background: rgba(244, 196, 48, 0.1);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            text-decoration: none;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-back:hover {
+            background: var(--accent-gold);
+            color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 196, 48, 0.3);
+        }
+
+        /* Movie Details Container */
+        .movie-details-container {
+            max-width: 1400px;
+            margin: -150px auto 0;
+            padding: 0 2rem 3rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .movie-main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 3rem;
+            margin-bottom: 4rem;
+        }
+
+        /* Poster Card */
+        .poster-card {
+            position: relative;
+        }
+
+        .poster-card img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            transition: transform 0.3s ease;
+        }
+
+        .poster-card:hover img {
+            transform: scale(1.02);
+        }
+
+        .rating-badge {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #e6b800 100%);
+            color: var(--primary-dark);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            box-shadow: 0 10px 30px rgba(244, 196, 48, 0.4);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .rating-badge .score {
+            font-size: 1.8rem;
+            line-height: 1;
+        }
+
+        .rating-badge .max {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Movie Info */
+        .movie-info {
+            padding-top: 20px;
+        }
+
+        .movie-title {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            line-height: 1.2;
+            background: linear-gradient(135deg, var(--text-light) 0%, var(--accent-gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .movie-tagline {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-bottom: 1.5rem;
+            border-left: 3px solid var(--accent-gold);
+            padding-left: 1rem;
+        }
+
+        .movie-meta {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .meta-label {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .meta-value {
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .genre-tags {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .genre-tag {
+            padding: 0.5rem 1rem;
+            background: rgba(244, 196, 48, 0.1);
+            border: 1px solid var(--accent-gold);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: var(--accent-gold);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .genre-tag:hover {
+            background: var(--accent-gold);
+            color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .overview-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-gold);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .overview-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--text-light);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #e6b800 100%);
+            color: var(--primary-dark);
+            box-shadow: 0 5px 20px rgba(244, 196, 48, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(244, 196, 48, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(230, 57, 70, 0.1);
+            color: var(--accent-red);
+            border: 2px solid var(--accent-red);
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent-red);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(230, 57, 70, 0.3);
+        }
+
+        /* Recommendations Section */
+        .recommendations-section {
+            margin-top: 4rem;
+        }
+
+        .recommendations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .recommendation-card {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .recommendation-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 50px rgba(244, 196, 48, 0.3);
+        }
+
+        .recommendation-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .recommendation-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(10, 14, 39, 0.95) 0%, transparent 100%);
+            padding: 1.5rem 1rem;
+            transform: translateY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .recommendation-card:hover .recommendation-overlay {
+            transform: translateY(-5px);
+        }
+
+        .recommendation-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 0.3rem;
+        }
+
+        .recommendation-rating {
+            font-size: 0.9rem;
+            color: var(--accent-gold);
+            font-weight: 600;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 968px) {
+            .movie-main-content {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .poster-card {
+                max-width: 300px;
+                margin: 0 auto;
+            }
+
+            .movie-title {
+                font-size: 2rem;
+            }
+
+            .recommendations-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .navbar {
+                padding: 1rem;
+            }
+
+            .movie-details-container {
+                padding: 0 1rem 2rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+            <a href="/" class="navbar-brand">CINEVAULT</a>
+            <div class="navbar-nav">
+                <a href="/watchlist" class="nav-link active">マイリスト</a>
+                <div class="nav-dropdown">
+                    <button class="nav-link dropdown-toggle" id="genreDropdownBtn">ジャンル ▼</button>
+                    <div class="dropdown-menu" id="genreDropdownMenu">
+                        <a th:each="genre : ${genres}"
+                           th:href="@{/movies/genre/{id}(id=${genre.id})}"
+                           th:text="${genre.name}"
+                           class="dropdown-item">
+                        </a>
+                    </div>
+                </div>
+                <a href="/search" class="nav-link">検索</a>
+                <button id="logoutBtn" class="btn-logout">ログアウト</button>
+            </div>
+    </nav>
+
+    <!-- Hero Backdrop -->
+    <div class="hero-backdrop">
+        <img th:if="${movie.backdropUrl != null and !movie.backdropUrl.isEmpty()}" 
+             th:src="${movie.backdropUrl}" 
+             th:alt="${movie.title}"
+             loading="lazy">
+        <img th:unless="${movie.backdropUrl != null and !movie.backdropUrl.isEmpty()}" 
+             th:src="${movie.posterUrl}" 
+             th:alt="${movie.title}"
+             loading="lazy">
+    </div>
+
+    <!-- Movie Details -->
+    <div class="movie-details-container">
+        <div class="movie-main-content">
+            <!-- Poster -->
+            <div class="poster-card">
+                <img th:src="${movie.posterUrl}" th:alt="${movie.title}" loading="lazy">
+                <div class="rating-badge" th:if="${movie.rating != null}">
+                    <span class="score" th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.5</span>
+                    <span class="max">/10</span>
+                </div>
+            </div>
+
+            <!-- Movie Info -->
+            <div class="movie-info">
+                <h1 class="movie-title" th:text="${movie.title}">Movie Title</h1>
+                <p class="movie-tagline" th:if="${movie.tagline != null and !movie.tagline.isEmpty()}" 
+                   th:text="${movie.tagline}">Tagline</p>
+
+                <div class="movie-meta">
+                    <div class="meta-item" th:if="${movie.releaseDate != null}">
+                        <span class="meta-label">公開年:</span>
+                        <span class="meta-value" th:text="${movie.releaseYear}">2023</span>
+                    </div>
+                    <div class="meta-item" th:if="${movie.runtime != null}">
+                        <span class="meta-label">上映時間:</span>
+                        <span class="meta-value" th:text="${movie.runtimeFormatted}">2時間15分</span>
+                    </div>
+                    <div class="meta-item" th:if="${movie.voteCount != null}">
+                        <span class="meta-label">評価数:</span>
+                        <span class="meta-value" th:text="${#numbers.formatInteger(movie.voteCount, 0, 'COMMA')}">1,234</span>
+                    </div>
+                </div>
+
+                <div class="genre-tags" th:if="${movie.genres != null and !movie.genres.isEmpty()}">
+                    <span class="genre-tag" th:each="genre : ${movie.genres}" th:text="${genre.name}">Drama</span>
+                </div>
+
+                <div class="overview-section">
+                    <h2 class="section-title">あらすじ</h2>
+                    <p class="overview-text" th:text="${movie.overview}">Movie overview goes here...</p>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="addToWatchList()">
+                        ❤️ ウォッチリストに追加
+                    </button>
+                    <button class="btn btn-secondary" onclick="shareMovie()">
+                        📤 シェア
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="recommendations-section" th:if="${recommendations != null and !recommendations.isEmpty()}">
+            <h2 class="section-title">おすすめの映画</h2>
+            <div class="recommendations-grid">
+                <a th:each="rec : ${recommendations}" 
+                   th:href="@{/movies/{id}(id=${rec.id})}" 
+                   class="recommendation-card">
+                    <img th:src="${rec.posterUrl}" th:alt="${rec.title}" loading="lazy">
+                    <div class="recommendation-overlay">
+                        <div class="recommendation-title" th:text="${rec.title}">Title</div>
+                        <div class="recommendation-rating" th:if="${rec.rating != null}">
+                            ⭐ <span th:text="${#numbers.formatDecimal(rec.rating, 1, 1)}">8.5</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const movieId = /*[[${movie.id}]]*/ 0;
+        const movieTitle = /*[[${movie.title}]]*/ '';
+        const posterPath = /*[[${movie.posterPath}]]*/ '';
+
+        function addToWatchList() {
+            fetch('/api/watchlist', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'same-origin', // Include session cookie
+                body: JSON.stringify({
+                    movieId: movieId,
+                    title: movieTitle,
+                    posterPath: posterPath
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        showMessage('ログインが必要です', 'error');
+                        setTimeout(() => {
+                            window.location.href = '/login';
+                        }, 1500);
+                        return Promise.reject('Unauthorized');
+                    }
+                    return response.json().then(data => Promise.reject(data));
+                }
+                return response.json();
+            })
+            .then(data => {
+                showMessage('ウォッチリストに追加しました！', 'success');
+                setTimeout(() => {
+                    window.location.href = '/watchlist';
+                }, 1500);
+            })
+            .catch(error => {
+                if (error === 'Unauthorized') {
+                    return;
+                }
+                console.error('Error:', error);
+                if (error.error && error.error.includes('already')) {
+                    showMessage('この映画は既にウォッチリストに追加されています', 'error');
+                } else {
+                    showMessage('エラーが発生しました。もう一度お試しください。', 'error');
+                }
+            });
+        }
+
+        function showMessage(text, type) {
+            const existingMessage = document.querySelector('.message');
+            if (existingMessage) {
+                existingMessage.remove();
+            }
+
+            const message = document.createElement('div');
+            message.className = `message ${type}`;
+            message.textContent = text;
+            message.style.cssText = `
+                position: fixed;
+                top: 80px;
+                right: 20px;
+                padding: 1rem 1.5rem;
+                border-radius: 8px;
+                font-weight: 600;
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+                max-width: 400px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+                ${type === 'success' ? 'background: rgba(46, 213, 115, 0.95); color: white;' : 'background: rgba(230, 57, 70, 0.95); color: white;'}
+            `;
+            document.body.appendChild(message);
+
+            setTimeout(() => {
+                message.style.opacity = '0';
+                message.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => message.remove(), 300);
+            }, 3000);
+        }
+
+        function shareMovie() {
+            if (navigator.share) {
+                navigator.share({
+                    title: movieTitle,
+                    url: window.location.href
+                }).catch(err => console.log('Share failed:', err));
+            } else {
+                // Fallback: Copy to clipboard
+                navigator.clipboard.writeText(window.location.href)
+                    .then(() => alert('URLをコピーしました！'))
+                    .catch(err => console.error('Copy failed:', err));
+            }
+        }
+
+        // Scroll animation
+        document.addEventListener('DOMContentLoaded', function() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -100px 0px'
+            };
+
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.recommendation-card').forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'all 0.6s ease';
+                observer.observe(card);
+            });
+        });
+        /*]]>*/
+    </script>
+</body>
+</html>
